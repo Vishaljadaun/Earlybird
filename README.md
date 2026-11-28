@@ -4,7 +4,7 @@ India-first job discovery with remote and international views, local bookmarks, 
 The visible tab polls 11 configured employer boards every five minutes. Edit feeds in dist/app.js to add boards. Source availability and browser CORS policies affect coverage. Dates marked Updated can refer to an older vacancy. Remote eligibility varies by employer. Employer application forms handle personal data. Search links do not ingest third-party listings.
 
 ## Portal data inside the feed
-The public app also merges a GitHub Actions snapshot of Remotive, Himalayas and configured Lever boards every time it refreshes. Remotive delays its public feed by 24 hours. Himalayas covers its most recent 20 results per snapshot. The scheduled snapshot runs every six hours, subject to GitHub scheduling. Add ADZUNA_APP_ID and ADZUNA_APP_KEY as Actions secrets to enable the latest 50 Adzuna India listings. Run the Refresh public portal feed workflow manually for an immediate update. The workflow needs contents write permission. Each snapshot contains source and date. Restore older snapshots from Git if needed.
+The deployed Worker retrieves Remotive and Himalayas listings server-side and caches successful results for up to six hours. Remotive delays its feed by 24 hours. Himalayas covers the latest 20 entries. Configure ADZUNA_APP_ID and ADZUNA_APP_KEY as worker runtime secrets to include the latest 50 Adzuna India listings. Build the worker with node server.mjs and deploy dist/server/index.js as a Cloudflare Worker ES module. Serving dist as static files alone supports only direct employer boards. No scheduled repository writes are required.
 
 ## Private resume desk and email applications
 Install Python 3.11+, then run:
