@@ -16,6 +16,19 @@ async function handle(request, env, ctx, files){
     }))
    ));
   }
+  for(const employer of ['Sutherland','SopraSteria1','Nagarro1']){
+   sources.push((async()=>{
+    const base='https://api.smartrecruiters.com/v1/companies/'+employer+'/postings';
+    const list=await get(base+'?country=in&q=.NET&limit=5');
+    const results=await Promise.allSettled(list.content.map(async item=>{
+     const job=await get(base+'/'+encodeURIComponent(item.id));
+     const description=Object.values(job.jobAd?.sections||{}).map(s=>s.text||'').join(' ').replace(/<[^>]*>/g,' ');
+     return {title:job.name,company:job.company.name,location:[job.location.city,'India'].filter(Boolean).join(', '),description,url:job.postingUrl||job.applyUrl,date:job.releasedDate,source:'SmartRecruiters'};
+    }));
+    if(results.length&&results.every(r=>r.status==='rejected'))throw Error('Details unavailable');
+    return results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+   })());
+  }
   if(env.ADZUNA_APP_ID&&env.ADZUNA_APP_KEY){
    const params=new URLSearchParams({app_id:env.ADZUNA_APP_ID,app_key:env.ADZUNA_APP_KEY,sort_by:'date',results_per_page:'50'});
    sources.push(get('https://api.adzuna.com/v1/api/jobs/in/search/1?'+params).then(d=>d.results.map(j=>({title:j.title,company:j.company.display_name,location:j.location.display_name,url:j.redirect_url,date:j.created,source:'Adzuna',remote:/remote/i.test(j.title)}))));
