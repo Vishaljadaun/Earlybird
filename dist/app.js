@@ -22,7 +22,7 @@ function render(){
  const term=encodeURIComponent(q||'software developer');$('boards').replaceChildren(...Object.entries({LinkedIn:'https://www.linkedin.com/jobs/search/?keywords='+term+'&location=India&sortBy=DD',Indeed:'https://in.indeed.com/jobs?q='+term+'&sort=date',Naukri:'https://www.naukri.com/'+encodeURIComponent((q||'software developer').replace(/\s+/g,'-'))+'-jobs',Wellfound:'https://wellfound.com/jobs'}).map(([k,v])=>link(k,v)));
 }
 async function portals(){
- const url='https://raw.githubusercontent.com/Vishaljadaun/Earlybird/main/dist/feed.json';
+ const url='/api/portals';
  const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Error('Portal feed unavailable');
  const data=await response.json();
