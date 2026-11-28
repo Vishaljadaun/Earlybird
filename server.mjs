@@ -9,6 +9,13 @@ async function handle(request, env, ctx, files){
    get('https://remotive.com/api/remote-jobs').then(d=>d.jobs.map(j=>({title:j.title,company:j.company_name,location:j.candidate_required_location||'Worldwide',url:j.url,date:j.publication_date,source:'Remotive',remote:true}))),
    get('https://himalayas.app/jobs/api?limit=20').then(d=>d.jobs.map(j=>({title:j.title,company:j.companyName,location:j.locationRestrictions?.join(', ')||'Worldwide',url:j.applicationLink,date:new Date(Number(j.pubDate)*1000).toISOString(),source:'Himalayas',remote:true})))
   ];
+  for(const company of ['stripe','postman','razorpay']){
+   sources.push(get('https://boards-api.greenhouse.io/v1/boards/'+company+'/jobs').then(data=>
+    data.jobs.filter(j=>/\b(india|bengaluru|bangalore|hyderabad|pune|chennai|mumbai|delhi|noida|gurugram|gurgaon)\b/i.test(j.location?.name)).map(j=>({
+     title:j.title,company,location:j.location.name,url:j.absolute_url,date:j.first_published||j.updated_at,updated:!j.first_published,source:'Greenhouse',remote:/remote/i.test(j.location.name)
+    }))
+   ));
+  }
   if(env.ADZUNA_APP_ID&&env.ADZUNA_APP_KEY){
    const params=new URLSearchParams({app_id:env.ADZUNA_APP_ID,app_key:env.ADZUNA_APP_KEY,sort_by:'date',results_per_page:'50'});
    sources.push(get('https://api.adzuna.com/v1/api/jobs/in/search/1?'+params).then(d=>d.results.map(j=>({title:j.title,company:j.company.display_name,location:j.location.display_name,url:j.redirect_url,date:j.created,source:'Adzuna',remote:/remote/i.test(j.title)}))));
