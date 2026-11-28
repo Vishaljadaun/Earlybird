@@ -1,6 +1,6 @@
 // Build a self-contained Cloudflare Worker with the public UI embedded.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-const files=Object.fromEntries(['index.html','style.css','app.js'].map(name=>[name,readFileSync('dist/'+name,'utf8')]));
+const files=Object.fromEntries(['index.html','style.css','app.js','activity.html','activity.js'].map(name=>[name,readFileSync('dist/'+name,'utf8')]));
 async function handle(request, env, ctx, files){
  const path=new URL(request.url).pathname;
  if(path==='/api/portals'){
@@ -27,7 +27,7 @@ async function handle(request, env, ctx, files){
  }
  const name=path==='/'?'index.html':path.slice(1);
  if(!Object.hasOwn(files,name))return new Response('Page not found',{status:404});
- const types={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript'};
+ const types={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript','activity.html':'text/html','activity.js':'text/javascript'};
  return new Response(files[name],{headers:{'content-type':types[name]+'; charset=utf-8'}});
 }
 mkdirSync('dist/server',{recursive:true});
