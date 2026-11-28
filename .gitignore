@@ -1,0 +1,7 @@
+__pycache__/
+*.sqlite*
+*.pdf
+profile.json
+.env*
+history.json
+.venv/
