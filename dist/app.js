@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const feeds={Greenhouse:['stripe','razorpay','postman','cloudflare','twilio'],Lever:['atlassian','spotify','plaid'],Ashby:['linear','notion','deel']};
+const feeds={Greenhouse:['stripe','razorpay','postman','cloudflare','twilio'],Lever:['spotify','meesho'],Ashby:['linear','notion','deel']};
 const india=/\b(india|bengaluru|bangalore|hyderabad|pune|chennai|mumbai|delhi|noida|gurugram|gurgaon|kolkata|ahmedabad|kochi)\b/i;
 let jobs=[],region='India',limit=40,loading=false,summary='';
 const saved=new Set(JSON.parse(localStorage.getItem('earlybird-saved')||'[]'));
@@ -28,9 +28,12 @@ $('resume-file').onchange=async event=>{
   if(version!==fileVersion)return;$('resume-text').value=pages.join(' ');$('match').click();
  }catch{if(version===fileVersion)$('match-status').textContent='Could not read this PDF. Paste your resume text to match jobs.'}
 };
+function searchText(value){
+ return normalize(value).replace(/https?:\/\/[^\s<>]+/gi,' ').replace(/\bdot[ -]?net\b/g,'.net');
+}
 function render(){
  const q=$('query').value.trim().toLowerCase();
- let rows=jobs.filter(j=>(region==='Saved'?saved.has(j.url):region==='India'?india.test(j.location):region==='Remote'?j.remote||/remote/i.test(j.location):!india.test(j.location)&&j.location!=='Location unspecified')&&[j.company,j.title,j.location].join(' ').toLowerCase().includes(q));
+ let rows=jobs.filter(j=>(region==='Saved'?saved.has(j.url):region==='India'?india.test(j.location):region==='Remote'?j.remote||/remote/i.test(j.location):!india.test(j.location)&&j.location!=='Location unspecified')&&searchText([j.company,j.title,j.location,j.description||''].join(' ')).includes(searchText(q)));
  if(matchTerms.length)rows=rows.map(j=>({...j,terms:matched(j)})).filter(j=>j.terms.length).sort((a,b)=>b.terms.length-a.terms.length||b.date-a.date);
  $('status').textContent=(loading?'Checking employer boards…':summary)+' · '+rows.length+' matching roles';
  $('results').replaceChildren();for(const j of rows.slice(0,limit)){
@@ -38,7 +41,7 @@ function render(){
  if(j.terms)row.append(el('small','Resume match · '+j.terms.join(', ')));
  row.append(el('small',j.company.toUpperCase()+' · '+j.source),el('h3',j.title),el('p',j.location+' · '+(j.date?(j.updated?'Updated ':'Posted ')+new Date(j.date).toLocaleDateString():'Date unavailable')),link('Apply at employer',j.url),document.createTextNode('　'),save);$('results').append(row)}
  $('more').hidden=rows.length<=limit;
- if(!rows.length&&!loading)$('results').append(el('p',region==='Saved'?'Saved openings appear here while listed.':'Try another region or keyword, or search the boards below.'));
+ if(!rows.length&&!loading)$('results').append(el('p',region==='Saved'?'Saved openings appear here while listed.':'No listings in '+region+' matched '+(q?'“'+q+'”':'the current filters')+(matchTerms.length?' with resume matching enabled.':'.')+' '+jobs.length+' listings loaded across all regions.'));
  const term=encodeURIComponent(q||'software developer');$('boards').replaceChildren(...Object.entries({LinkedIn:'https://www.linkedin.com/jobs/search/?keywords='+term+'&location=India&sortBy=DD',Indeed:'https://in.indeed.com/jobs?q='+term+'&sort=date',Naukri:'https://www.naukri.com/'+encodeURIComponent((q||'software developer').replace(/\s+/g,'-'))+'-jobs',Wellfound:'https://wellfound.com/jobs'}).map(([k,v])=>link(k,v)));
 }
 async function portals(){
