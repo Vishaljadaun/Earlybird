@@ -6,6 +6,7 @@ import os
 import urllib.parse
 import re
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,15 +32,26 @@ def adzuna():
     rows=read('https://api.adzuna.com/v1/api/jobs/in/search/1?'+query)['results']
     return [dict(title=j['title'],company=j['company']['display_name'],location=j['location']['display_name'],url=j['redirect_url'],date=j['created'],description=text(j['description']),remote='remote' in j['title'].lower(),source='Adzuna') for j in rows]
 
+def stripe_india():
+    data=read('https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true')
+    jobs=[]
+    for row in data['jobs']:
+        location=row['location']['name']
+        if not re.search(r'\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|mumbai)\b',location,re.I):
+            continue
+        jobs.append(dict(title=row['title'],company='Stripe',location=location,url=row['absolute_url'],date=row.get('first_published') or '',description=text(html.unescape(row.get('content') or '')),remote='remote' in location.lower(),source='Greenhouse'))
+    return jobs
+
 def collect():
-    providers={'Remotive':remotive,'Himalayas':himalayas}
+    providers={'Remotive':remotive,'Himalayas':himalayas,'Greenhouse/Stripe India':stripe_india}
     if os.getenv('ADZUNA_APP_ID') and os.getenv('ADZUNA_APP_KEY'): providers['Adzuna India']=adzuna
-    for c in ['atlassian','plaid','spotify','dreamsports','meesho']:
+    for c in ['spotify','meesho']:
         providers['Lever/'+c]=lambda c=c:lever(c)
     jobs=[]; errors=[]
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
         for name, future in [(k,pool.submit(f)) for k,f in providers.items()]:
             try: jobs.extend(future.result())
+            except urllib.error.HTTPError as exc: errors.append(f'{name}: HTTP {exc.code}')
             except Exception as exc: errors.append(f'{name}: {type(exc).__name__}')
     return dict(jobs=jobs,errors=errors,checked=datetime.now(timezone.utc).isoformat())
 
