@@ -4,9 +4,6 @@ const files=Object.fromEntries(['index.html','style.css','app.js'].map(name=>[na
 async function handle(request, env, ctx, files){
  const path=new URL(request.url).pathname;
  if(path==='/api/portals'){
-  const cache=caches.default;
-  const key=new Request(new URL('/api/portals',request.url));
-  const cached=await cache.match(key);if(cached)return cached;
   async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(8500)});if(!r.ok)throw Error(r.status);return r.json()}
   const sources=[
    get('https://remotive.com/api/remote-jobs').then(d=>d.jobs.map(j=>({title:j.title,company:j.company_name,location:j.candidate_required_location||'Worldwide',url:j.url,date:j.publication_date,source:'Remotive',remote:true}))),
@@ -19,7 +16,7 @@ async function handle(request, env, ctx, files){
   const results=await Promise.allSettled(sources);
   const ok=results.filter(r=>r.status==='fulfilled');
   const res=Response.json({jobs:ok.flatMap(r=>r.value),successful:ok.length,total:sources.length},{status:ok.length?200:503,headers:{'cache-control':'public, max-age='+(ok.length===sources.length?21600:300)}});
-  if(ok.length)ctx.waitUntil(cache.put(key,res.clone()));return res;
+  return res;
  }
  const name=path==='/'?'index.html':path.slice(1);
  if(!Object.hasOwn(files,name))return new Response('Page not found',{status:404});
