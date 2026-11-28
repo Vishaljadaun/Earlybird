@@ -51,7 +51,10 @@ def run(profile,send):
     path=Path(profile['resume']);pdf=path.read_bytes()
     mine=skills(' '.join(page.extract_text() or '' for page in PdfReader(path).pages))
     if not mine:raise ValueError('No recognized resume skills. Use a text-based PDF or extend SKILLS.')
-    data=collect();print('Unavailable boards:',data['errors'])
+    data=collect()
+    print(f"Checked {len(data['jobs'])} listings.")
+    if data['errors']: print('Unavailable boards:', ', '.join(data['errors']))
+    match_count=0
     tasks=[]
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         for j in data['jobs']:
@@ -62,12 +65,16 @@ def run(profile,send):
             if not any(x.lower() in j['location'].lower() for x in profile['locations']):continue
             matched=mine & skills(j['title']+' '+j['description'])
             if len(matched)<profile.get('min_skills',2):continue
+            match_count+=1
             recipient=contact(j['description'])
             print(j['title'],j['url'],sorted(matched),recipient or 'Employer form required')
             if send and recipient:tasks.append(pool.submit(deliver,j,recipient,matched,profile,pdf))
         for task in tasks:
             try:task.result()
             except Exception as exc:print('Submission error:',type(exc).__name__)
+
+    print(f'{match_count} matching jobs from the last 3 days.')
+    if not send: print('Search only. No emails sent.')
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser();cli.add_argument('--profile',default='profile.json');cli.add_argument('--send',action='store_true');cli.add_argument('--watch',action='store_true');cli.add_argument('--history',action='store_true')
